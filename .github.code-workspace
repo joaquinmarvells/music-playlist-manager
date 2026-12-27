@@ -1,0 +1,22 @@
+{
+	"folders": [
+		{
+			"path": "../music-playlist-manager-repo/.github"
+		},
+		{
+			"path": "../music-playlist-manager-repo/data"
+		},
+		{
+			"path": "../music-playlist-manager-repo/logic"
+		},
+		{
+			"path": "../music-playlist-manager-repo/models"
+		},
+		{
+			"path": "../music-playlist-manager-repo/structures"
+		},
+		{
+			"path": "../music-playlist-manager-repo/ui"
+		}
+	]
+}

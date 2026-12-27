@@ -9,7 +9,7 @@ class Song:
         self.file_path = file_path
 
     def kunci(self):
-        return (self.judul.lower, self.id)
+        return (self.judul.lower(), self.id)
 
     def format_durasi(self):
         menit, detik = divmod(self.durasi, 60)
