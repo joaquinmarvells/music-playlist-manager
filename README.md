@@ -79,8 +79,8 @@ Jalankan perintah dari folder `music-playlist-manager`.
 
 | Anggota | Tanggung jawab |
 |---|---|
-| [Nama Anggota 1] ([NRP]) | `node.py`, `doubly_linked_list.py`, `playlist_manager.py`, `playlist_ui.py`, `playlists.json` |
-| [Nama Anggota 2] ([NRP]) | `linked_queue.py`, `player.py`, `player_ui.py`, `theme.py` |
-| [Nama Anggota 3] ([NRP]) | `avl_tree.py`, `catalog.py`, `catalog_ui.py`, `songs.json` |
+| Alex | `node.py`, `doubly_linked_list.py`, `playlist_manager.py`, `playlist_ui.py`, `playlists.json` |
+| Stanley | `linked_queue.py`, `player.py`, `player_ui.py`, `theme.py` |
+| Marvell | `avl_tree.py`, `catalog.py`, `catalog_ui.py`, `songs.json` |
 
 `main.py`, `song.py`, `README.md`, penggabungan, dan pengujian dikerjakan bersama.
