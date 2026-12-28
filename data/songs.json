@@ -1,0 +1,164 @@
+[
+  {
+    "id": 1,
+    "judul": "Monokrom",
+    "artist": "Tulus",
+    "album": "Monokrom",
+    "genre": "Pop",
+    "durasi": 214,
+    "file_path": ""
+  },
+  {
+    "id": 2,
+    "judul": "Pamit",
+    "artist": "Tulus",
+    "album": "Monokrom",
+    "genre": "Pop",
+    "durasi": 233,
+    "file_path": ""
+  },
+  {
+    "id": 3,
+    "judul": "Hati-Hati di Jalan",
+    "artist": "Tulus",
+    "album": "Manusia",
+    "genre": "Pop",
+    "durasi": 242,
+    "file_path": ""
+  },
+  {
+    "id": 4,
+    "judul": "Tujuh Belas",
+    "artist": "Tulus",
+    "album": "Manusia",
+    "genre": "Pop",
+    "durasi": 236,
+    "file_path": ""
+  },
+  {
+    "id": 5,
+    "judul": "Blank Space",
+    "artist": "Taylor Swift",
+    "album": "1989",
+    "genre": "Pop",
+    "durasi": 231,
+    "file_path": ""
+  },
+  {
+    "id": 6,
+    "judul": "Style",
+    "artist": "Taylor Swift",
+    "album": "1989",
+    "genre": "Pop",
+    "durasi": 231,
+    "file_path": ""
+  },
+  {
+    "id": 7,
+    "judul": "Anti-Hero",
+    "artist": "Taylor Swift",
+    "album": "Midnights",
+    "genre": "Pop",
+    "durasi": 200,
+    "file_path": ""
+  },
+  {
+    "id": 8,
+    "judul": "Lavender Haze",
+    "artist": "Taylor Swift",
+    "album": "Midnights",
+    "genre": "Pop",
+    "durasi": 202,
+    "file_path": ""
+  },
+  {
+    "id": 9,
+    "judul": "Bohemian Rhapsody",
+    "artist": "Queen",
+    "album": "A Night at the Opera",
+    "genre": "Rock",
+    "durasi": 354,
+    "file_path": ""
+  },
+  {
+    "id": 10,
+    "judul": "Love of My Life",
+    "artist": "Queen",
+    "album": "A Night at the Opera",
+    "genre": "Rock",
+    "durasi": 218,
+    "file_path": ""
+  },
+  {
+    "id": 11,
+    "judul": "We Will Rock You",
+    "artist": "Queen",
+    "album": "News of the World",
+    "genre": "Rock",
+    "durasi": 122,
+    "file_path": ""
+  },
+  {
+    "id": 12,
+    "judul": "We Are the Champions",
+    "artist": "Queen",
+    "album": "News of the World",
+    "genre": "Rock",
+    "durasi": 179,
+    "file_path": ""
+  },
+  {
+    "id": 13,
+    "judul": "Yellow",
+    "artist": "Coldplay",
+    "album": "Parachutes",
+    "genre": "Rock",
+    "durasi": 266,
+    "file_path": ""
+  },
+  {
+    "id": 14,
+    "judul": "Sparks",
+    "artist": "Coldplay",
+    "album": "Parachutes",
+    "genre": "Rock",
+    "durasi": 227,
+    "file_path": ""
+  },
+  {
+    "id": 15,
+    "judul": "Feeling Good",
+    "artist": "Michael Bublé",
+    "album": "It's Time",
+    "genre": "Jazz",
+    "durasi": 237,
+    "file_path": ""
+  },
+  {
+    "id": 16,
+    "judul": "Home",
+    "artist": "Michael Bublé",
+    "album": "It's Time",
+    "genre": "Jazz",
+    "durasi": 226,
+    "file_path": ""
+  },
+  {
+    "id": 17,
+    "judul": "Home",
+    "artist": "Edward Sharpe & The Magnetic Zeros",
+    "album": "Up from Below",
+    "genre": "Indie",
+    "durasi": 303,
+    "file_path": ""
+  },
+  {
+    "id": 18,
+    "judul": "40 Day Dream",
+    "artist": "Edward Sharpe & The Magnetic Zeros",
+    "album": "Up from Below",
+    "genre": "Indie",
+    "durasi": 234,
+    "file_path": ""
+  }
+]

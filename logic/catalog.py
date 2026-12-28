@@ -158,8 +158,20 @@ class Catalog:
         if not isinstance(daftar, list):
             return False
 
+        self.genres = AVLTree()
+        self.judul = AVLTree()
+        self.indeks_id = AVLTree()
+
         for data in daftar:
-            self.tambah(Song.from_dict(data))
+            if not isinstance(data, dict):
+                continue
+            try:
+                song = Song.from_dict(data)
+            except TypeError:
+                continue
+            if not all(isinstance(getattr(song, f), str) for f in ("judul", "artist", "album", "genre")):
+                continue
+            self.tambah(song)
         return True
 
     def save(self, path):
