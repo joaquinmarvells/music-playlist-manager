@@ -134,7 +134,7 @@ def make_scrollable_frame(parent, bg=KERTAS):
         canvas.itemconfigure(window_id, width=event.width)
 
     def on_mousewheel(event):
-        if inner.winfo_reqheight() > canvas.winfo_height():
+        if canvas.winfo_ismapped() and inner.winfo_reqheight() > canvas.winfo_height():
             canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
 
     def bind_wheel(event):

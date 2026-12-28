@@ -102,7 +102,7 @@ class AddSongDialog(tk.Toplevel):
 
         def cek(key, song):
             nonlocal max_id
-            if isinstance(key, int) and key > max_id:
+            if isinstance(key, int) and not isinstance(key, bool) and key > max_id:
                 max_id = key
 
         self.catalog.indeks_id.inorder_traversal(cek)
@@ -209,24 +209,9 @@ class CatalogTab(tk.Frame):
 
         field_border = tk.Frame(bar, bg=theme.ARANG, padx=2, pady=2)
         field_border.pack(side="left", padx=(0, 4))
-        field_menu = tk.Menu(
-            field_border,
-            tearoff=0,
-            bg=theme.KERTAS,
-            fg=theme.ARANG,
-            activebackground=theme.MUSTARD,
-            activeforeground=theme.ARANG,
-            font=theme.FONT_SMALL,
-        )
-        for bidang in ("judul", "artist", "album", "genre"):
-            field_menu.add_command(
-                label=bidang.capitalize(),
-                command=lambda b=bidang: self.set_search_field(b),
-            )
         self.field_btn = tk.Menubutton(
             field_border,
             text="Judul ▾",
-            menu=field_menu,
             bg=theme.KERTAS,
             fg=theme.ARANG,
             activebackground=theme.KERTAS_HOVER,
@@ -238,6 +223,21 @@ class CatalogTab(tk.Frame):
             pady=2,
             cursor="hand2",
         )
+        self.field_menu = tk.Menu(
+            self.field_btn,
+            tearoff=0,
+            bg=theme.KERTAS,
+            fg=theme.ARANG,
+            activebackground=theme.MUSTARD,
+            activeforeground=theme.ARANG,
+            font=theme.FONT_SMALL,
+        )
+        for bidang in ("judul", "artist", "album", "genre"):
+            self.field_menu.add_command(
+                label=bidang.capitalize(),
+                command=lambda b=bidang: self.set_search_field(b),
+            )
+        self.field_btn.configure(menu=self.field_menu)
         self.field_btn.pack()
 
         cari_frame, _ = theme.make_button(
@@ -284,6 +284,8 @@ class CatalogTab(tk.Frame):
     def set_search_field(self, bidang):
         self.search_field = bidang
         self.field_btn.configure(text=f"{bidang.capitalize()} ▾")
+        if self.search_active:
+            self.refresh()
 
     def run_search(self):
         kata = self.search_var.get().strip()

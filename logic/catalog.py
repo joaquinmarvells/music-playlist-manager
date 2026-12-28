@@ -65,7 +65,12 @@ class Catalog:
         return True
 
     def cari_id(self, song_id):
-        return self.indeks_id.search(song_id)
+        if song_id is None or isinstance(song_id, bool):
+            return None
+        try:
+            return self.indeks_id.search(song_id)
+        except TypeError:
+            return None
 
     def cari_judul(self, awalan):
         """Judul berawalan tertentu, hanya menelusuri cabang yang perlu."""
@@ -169,7 +174,18 @@ class Catalog:
                 song = Song.from_dict(data)
             except TypeError:
                 continue
-            if not all(isinstance(getattr(song, f), str) for f in ("judul", "artist", "album", "genre")):
+            if song.id is None or isinstance(song.id, bool):
+                continue
+            if self.indeks_id.root is not None and type(song.id) is not type(self.indeks_id.root.key):
+                continue
+            if not all(
+                isinstance(getattr(song, f), str) and getattr(song, f).strip()
+                for f in ("judul", "artist", "album", "genre")
+            ):
+                continue
+            if not isinstance(song.durasi, int) or isinstance(song.durasi, bool) or song.durasi < 0:
+                continue
+            if not isinstance(song.file_path, str):
                 continue
             self.tambah(song)
         return True

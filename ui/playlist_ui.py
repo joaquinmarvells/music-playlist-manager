@@ -32,19 +32,9 @@ class PlaylistTab(tk.Frame):
         selector_border = tk.Frame(toolbar, bg=theme.ARANG, padx=2, pady=2)
         selector_border.pack(side="left", fill="x", expand=True, padx=(0, 4))
 
-        self.selector_menu = tk.Menu(
-            selector_border,
-            tearoff=0,
-            bg=theme.KERTAS,
-            fg=theme.ARANG,
-            activebackground=theme.MUSTARD,
-            activeforeground=theme.ARANG,
-            font=theme.FONT_SMALL,
-        )
         self.selector_btn = tk.Menubutton(
             selector_border,
             text="Pilih playlist ▾",
-            menu=self.selector_menu,
             bg=theme.KERTAS,
             fg=theme.ARANG,
             activebackground=theme.KERTAS_HOVER,
@@ -57,6 +47,16 @@ class PlaylistTab(tk.Frame):
             pady=2,
             cursor="hand2",
         )
+        self.selector_menu = tk.Menu(
+            self.selector_btn,
+            tearoff=0,
+            bg=theme.KERTAS,
+            fg=theme.ARANG,
+            activebackground=theme.MUSTARD,
+            activeforeground=theme.ARANG,
+            font=theme.FONT_SMALL,
+        )
+        self.selector_btn.configure(menu=self.selector_menu)
         self.selector_btn.pack(fill="x")
 
         add_frame, _ = theme.make_button(
