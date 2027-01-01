@@ -36,6 +36,10 @@ class Player:
         self.pygame = None
         self.audio_ready = False
         self.audio_loaded = False
+        self.audio_error = ""
+        self.volume = 0.7
+        self.muted = False
+        self.prev_volume = 0.7
         if use_audio:
             self.init_audio()
 
@@ -45,16 +49,54 @@ class Player:
             pygame.mixer.init()
             self.pygame = pygame
             self.audio_ready = True
+            self.apply_volume()
         except Exception:
             self.pygame = None
             self.audio_ready = False
 
+    def apply_volume(self):
+        if not self.audio_ready:
+            return
+        try:
+            level = 0.0 if self.muted else self.volume
+            self.pygame.mixer.music.set_volume(level)
+        except Exception:
+            pass
+
+    def set_volume(self, value):
+        level = max(0.0, min(1.0, float(value)))
+        self.volume = level
+        if level > 0.0:
+            self.prev_volume = level
+            self.muted = False
+        else:
+            self.muted = True
+        self.apply_volume()
+        return self.volume
+
+    def get_volume(self):
+        return 0.0 if self.muted else self.volume
+
+    def toggle_mute(self):
+        if self.muted:
+            self.muted = False
+            if self.volume <= 0.0:
+                self.volume = self.prev_volume if self.prev_volume > 0.0 else 0.7
+        else:
+            if self.volume > 0.0:
+                self.prev_volume = self.volume
+            self.muted = True
+        self.apply_volume()
+        return self.muted
+
     def start_audio(self, song):
         self.audio_loaded = False
         if not self.audio_ready or song is None:
+            self.audio_error = "unavailable" if not self.audio_ready else ""
             return False
 
         if not song.file_path or not os.path.isfile(song.file_path):
+            self.audio_error = "missing"
             try:
                 self.pygame.mixer.music.stop()
             except Exception:
@@ -63,11 +105,14 @@ class Player:
 
         try:
             self.pygame.mixer.music.load(song.file_path)
+            self.apply_volume()
             self.pygame.mixer.music.play()
             self.audio_loaded = True
+            self.audio_error = ""
             return True
         except Exception:
             self.audio_loaded = False
+            self.audio_error = "unsupported"
             return False
 
     def start_song(self, song):

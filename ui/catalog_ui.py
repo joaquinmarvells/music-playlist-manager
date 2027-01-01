@@ -1,8 +1,13 @@
+import os
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
+from logic import audio_helper
 from models.song import Song
 from ui import theme
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MUSIC_DIR = os.path.join(PROJECT_ROOT, "data", "music")
 
 
 class AddSongDialog(tk.Toplevel):
@@ -16,6 +21,12 @@ class AddSongDialog(tk.Toplevel):
         self.grab_set()
         self.catalog = catalog
         self.on_submit = on_submit
+        self.convert_proc = None
+        self.convert_tmp = None
+        self.convert_final = None
+        self.convert_job = None
+        self.pending_song = None
+        self.protocol("WM_DELETE_WINDOW", self.on_cancel)
 
         body = tk.Frame(self, bg=theme.KREM, padx=14, pady=12)
         body.pack(fill="both", expand=True)
@@ -48,7 +59,7 @@ class AddSongDialog(tk.Toplevel):
             insertbackground=theme.ARANG, font=theme.FONT_SMALL, relief="flat", bd=0,
         ).pack(fill="x", ipady=2)
 
-        browse_frame, _ = theme.make_button(
+        browse_frame, self.browse_btn = theme.make_button(
             file_row, "Pilih", self.browse_file, padx=6, pady=2,
         )
         browse_frame.pack(side="right")
@@ -62,7 +73,7 @@ class AddSongDialog(tk.Toplevel):
         btn_row = tk.Frame(body, bg=theme.KREM)
         btn_row.pack(fill="x", pady=(4, 0))
 
-        save_frame, _ = theme.make_button(
+        save_frame, self.save_btn = theme.make_button(
             btn_row, "Simpan", self.submit,
             bg=theme.BATA, fg=theme.KERTAS,
             active_bg=theme.BATA_HOVER, active_fg=theme.KERTAS,
@@ -70,8 +81,8 @@ class AddSongDialog(tk.Toplevel):
         )
         save_frame.pack(side="right", padx=(6, 0))
 
-        cancel_frame, _ = theme.make_button(
-            btn_row, "Batal", self.destroy, padx=10, pady=4,
+        cancel_frame, self.cancel_btn = theme.make_button(
+            btn_row, "Batal", self.on_cancel, padx=10, pady=4,
         )
         cancel_frame.pack(side="right")
 
@@ -91,10 +102,80 @@ class AddSongDialog(tk.Toplevel):
         path = filedialog.askopenfilename(
             parent=self,
             title="Pilih File Audio",
-            filetypes=(("Audio", "*.mp3 *.wav *.ogg"), ("Semua file", "*.*")),
+            filetypes=(
+                ("Audio", "*.mp3 *.wav *.ogg *.m4a *.aac *.webm *.flac *.mp4"),
+                ("Semua file", "*.*"),
+            ),
         )
         if path:
             self.file_var.set(path)
+
+    def set_busy(self, busy):
+        state = "disabled" if busy else "normal"
+        self.save_btn.configure(state=state)
+        self.browse_btn.configure(state=state)
+
+    def set_message(self, text, is_error=True):
+        self.error_label.configure(
+            text=text,
+            fg=theme.BATA if is_error else theme.TOSCA,
+        )
+
+    def on_cancel(self):
+        if self.convert_job is not None:
+            self.after_cancel(self.convert_job)
+            self.convert_job = None
+        if self.convert_proc is not None and self.convert_proc.poll() is None:
+            try:
+                self.convert_proc.terminate()
+            except OSError:
+                pass
+        audio_helper.cleanup_temp_file(self.convert_tmp)
+        self.convert_proc = None
+        self.convert_tmp = None
+        self.convert_final = None
+        self.pending_song = None
+        self.destroy()
+
+    def poll_convert(self):
+        self.convert_job = None
+        if self.convert_proc is None:
+            return
+        code = self.convert_proc.poll()
+        if code is None:
+            self.convert_job = self.after(100, self.poll_convert)
+            return
+
+        tmp_path = self.convert_tmp
+        final_path = self.convert_final
+        song = self.pending_song
+        self.convert_proc = None
+        self.convert_tmp = None
+        self.convert_final = None
+        self.pending_song = None
+
+        if code != 0 or not tmp_path or not os.path.isfile(tmp_path):
+            audio_helper.cleanup_temp_file(tmp_path)
+            self.set_busy(False)
+            self.set_message("Gagal mengonversi audio. Pastikan file audio valid.")
+            return
+
+        try:
+            os.replace(tmp_path, final_path)
+        except OSError:
+            audio_helper.cleanup_temp_file(tmp_path)
+            self.set_busy(False)
+            self.set_message("Gagal menyimpan file hasil konversi.")
+            return
+
+        song.file_path = audio_helper.to_relative_path(final_path, PROJECT_ROOT)
+        if not self.catalog.tambah(song):
+            self.set_busy(False)
+            self.set_message(f"ID {song.id} sudah digunakan.")
+            return
+
+        self.on_submit(song)
+        self.destroy()
 
     def next_auto_id(self):
         # TODO: pindahkan pembuatan ID otomatis ke logic/catalog.py
@@ -118,7 +199,7 @@ class AddSongDialog(tk.Toplevel):
         file_path = self.file_var.get().strip()
 
         if not judul or not artist or not album or not genre or not durasi_str:
-            self.error_label.configure(text="Field bertanda * wajib diisi.")
+            self.set_message("Field bertanda * wajib diisi.")
             return
 
         try:
@@ -126,7 +207,7 @@ class AddSongDialog(tk.Toplevel):
             if durasi <= 0:
                 raise ValueError
         except ValueError:
-            self.error_label.configure(text="Durasi harus berupa angka bulat positif (detik).")
+            self.set_message("Durasi harus berupa angka bulat positif (detik).")
             return
 
         if id_str:
@@ -135,14 +216,43 @@ class AddSongDialog(tk.Toplevel):
                 if song_id <= 0:
                     raise ValueError
             except ValueError:
-                self.error_label.configure(text="ID harus berupa angka bulat positif.")
+                self.set_message("ID harus berupa angka bulat positif.")
                 return
         else:
             song_id = self.next_auto_id()
 
+        if self.catalog.cari_id(song_id) is not None:
+            self.set_message(f"ID {song_id} sudah digunakan.")
+            return
+
         song = Song(song_id, judul, artist, album, genre, durasi, file_path)
+
+        # Jika file ada tetapi bukan MP3/WAV/OGG asli, konversi otomatis (opsional)
+        if file_path and os.path.isfile(file_path) and not audio_helper.is_audio_supported(file_path):
+            try:
+                proc, tmp_path, final_path = audio_helper.start_convert_to_mp3(file_path, MUSIC_DIR)
+            except OSError:
+                self.set_message("Gagal menjalankan ffmpeg untuk konversi audio.")
+                return
+
+            if proc is None:
+                self.set_message(
+                    "Format bukan MP3/WAV/OGG asli. Pasang 'pip install imageio-ffmpeg' "
+                    "untuk konversi otomatis."
+                )
+                return
+
+            self.convert_proc = proc
+            self.convert_tmp = tmp_path
+            self.convert_final = final_path
+            self.pending_song = song
+            self.set_busy(True)
+            self.set_message("Mengonversi audio ke MP3 asli...", is_error=False)
+            self.convert_job = self.after(100, self.poll_convert)
+            return
+
         if not self.catalog.tambah(song):
-            self.error_label.configure(text=f"ID {song_id} sudah digunakan.")
+            self.set_message(f"ID {song_id} sudah digunakan.")
             return
 
         self.on_submit(song)
@@ -170,7 +280,8 @@ class CatalogTab(tk.Frame):
         self.on_song_added = on_song_added
         self.on_song_deleted = on_song_deleted
 
-        # State navigasi bertingkat
+        # State mode & navigasi bertingkat ("semua" = langsung semua lagu, "genre" = AVL bertingkat)
+        self.view_mode = "semua"
         self.selected_genre = None
         self.selected_artist = None
         self.selected_album = None
@@ -258,28 +369,72 @@ class CatalogTab(tk.Frame):
         nav = tk.Frame(self, bg=theme.KERTAS, padx=8, pady=0)
         nav.pack(fill="x", pady=(0, 5))
 
-        self.back_frame, self.back_btn = theme.make_button(
-            nav, "←", self.go_back, font=theme.FONT_STATUS, padx=5, pady=1,
+        all_frame, self.mode_all_btn = theme.make_button(
+            nav, "Semua", lambda: self.set_view_mode("semua"),
+            font=theme.FONT_STATUS, padx=5, pady=1,
         )
-        self.back_frame.pack(side="left", padx=(0, 6))
+        all_frame.pack(side="left", padx=(0, 3))
 
-        self.breadcrumb_label = tk.Label(
-            nav,
-            text="Genre",
-            bg=theme.KERTAS,
-            fg=theme.ARANG,
-            font=theme.FONT_SMALL_BOLD,
-            anchor="w",
+        genre_frame, self.mode_genre_btn = theme.make_button(
+            nav, "Genre", lambda: self.set_view_mode("genre"),
+            font=theme.FONT_STATUS, padx=5, pady=1,
         )
-        self.breadcrumb_label.pack(side="left", fill="x", expand=True)
+        genre_frame.pack(side="left", padx=(0, 5))
+
+        self.back_frame, self.back_btn = theme.make_button(
+            nav, "←", self.go_back, font=theme.FONT_STATUS, padx=4, pady=1,
+        )
+        self.back_frame.pack(side="left", padx=(0, 5))
 
         add_frame, _ = theme.make_button(
             nav, "+ Lagu", self.open_add_dialog,
             bg=theme.BATA, fg=theme.KERTAS,
             active_bg=theme.BATA_HOVER, active_fg=theme.KERTAS,
-            font=theme.FONT_STATUS, padx=6, pady=1,
+            font=theme.FONT_STATUS, padx=5, pady=1,
         )
-        add_frame.pack(side="right")
+        add_frame.pack(side="right", padx=(4, 0))
+
+        self.breadcrumb_label = tk.Label(
+            nav,
+            text="A-Z",
+            bg=theme.KERTAS,
+            fg=theme.ARANG,
+            font=theme.FONT_STATUS,
+            anchor="w",
+        )
+        self.breadcrumb_label.pack(side="left", fill="x", expand=True)
+
+    def set_view_mode(self, mode):
+        self.view_mode = mode
+        if self.search_active:
+            self.search_var.set("")
+            self.search_active = False
+            self.search_query = ""
+        self.refresh()
+
+    def update_mode_buttons(self):
+        if self.view_mode == "semua":
+            theme.set_button_colors(
+                self.mode_all_btn,
+                theme.MUSTARD, theme.ARANG,
+                theme.MUSTARD_HOVER, theme.ARANG,
+            )
+            theme.set_button_colors(
+                self.mode_genre_btn,
+                theme.KERTAS, theme.ARANG,
+                theme.KERTAS_HOVER, theme.ARANG,
+            )
+        else:
+            theme.set_button_colors(
+                self.mode_all_btn,
+                theme.KERTAS, theme.ARANG,
+                theme.KERTAS_HOVER, theme.ARANG,
+            )
+            theme.set_button_colors(
+                self.mode_genre_btn,
+                theme.MUSTARD, theme.ARANG,
+                theme.MUSTARD_HOVER, theme.ARANG,
+            )
 
     def set_search_field(self, bidang):
         self.search_field = bidang
@@ -356,26 +511,6 @@ class CatalogTab(tk.Frame):
         row = tk.Frame(self.rows_frame, bg=theme.KERTAS, padx=8, pady=6)
         row.pack(fill="x")
 
-        info = tk.Frame(row, bg=theme.KERTAS, cursor="hand2")
-        info.pack(side="left", fill="x", expand=True)
-
-        title = tk.Label(
-            info, text=theme.ellipsis(song.judul, 23),
-            bg=theme.KERTAS, fg=theme.ARANG,
-            font=theme.FONT_BODY, anchor="w", cursor="hand2",
-        )
-        title.pack(fill="x")
-
-        sub = tk.Label(
-            info, text=theme.ellipsis(f"{song.artist} · {song.format_durasi()}", 28),
-            bg=theme.KERTAS, fg=theme.TOSCA,
-            font=theme.FONT_STATUS, anchor="w", cursor="hand2",
-        )
-        sub.pack(fill="x")
-
-        for w in (info, title, sub):
-            w.bind("<Button-1>", lambda e, s=song: self.on_play_song(s))
-
         actions = tk.Frame(row, bg=theme.KERTAS)
         actions.pack(side="right")
 
@@ -405,6 +540,26 @@ class CatalogTab(tk.Frame):
             font=theme.FONT_STATUS, bd=0, relief="flat",
             padx=3, pady=0, cursor="hand2",
         ).pack(side="right")
+
+        info = tk.Frame(row, bg=theme.KERTAS, cursor="hand2")
+        info.pack(side="left", fill="x", expand=True)
+
+        title = tk.Label(
+            info, text=theme.ellipsis(song.judul, 23),
+            bg=theme.KERTAS, fg=theme.ARANG,
+            font=theme.FONT_BODY, anchor="w", cursor="hand2",
+        )
+        title.pack(fill="x")
+
+        sub = tk.Label(
+            info, text=theme.ellipsis(f"{song.artist} · {song.format_durasi()}", 28),
+            bg=theme.KERTAS, fg=theme.TOSCA,
+            font=theme.FONT_STATUS, anchor="w", cursor="hand2",
+        )
+        sub.pack(fill="x")
+
+        for w in (info, title, sub):
+            w.bind("<Button-1>", lambda e, s=song: self.on_play_song(s))
 
         tk.Frame(self.rows_frame, bg=theme.GARIS_TIPIS, height=1).pack(fill="x")
 
@@ -437,17 +592,33 @@ class CatalogTab(tk.Frame):
     def refresh(self):
         theme.clear_children(self.rows_frame)
         self.canvas.yview_moveto(0)
+        self.update_mode_buttons()
 
         if self.search_active:
             self.back_btn.configure(state="normal")
             self.breadcrumb_label.configure(
-                text=theme.ellipsis(f"Cari ({self.search_field}): {self.search_query}", 28)
+                text=theme.ellipsis(f"{self.search_field}: {self.search_query}", 18)
             )
             hasil = self.catalog.cari(self.search_query, self.search_field)
             if len(hasil) == 0:
                 self.render_empty("Tidak ada lagu yang cocok.")
                 return
             hasil.for_each(self.render_song_row)
+            return
+
+        if self.view_mode == "semua":
+            self.back_btn.configure(state="disabled")
+            jumlah = 0
+
+            def show_all_song(song):
+                nonlocal jumlah
+                jumlah += 1
+                self.render_song_row(song)
+
+            self.catalog.semua_lagu(show_all_song)
+            self.breadcrumb_label.configure(text=f"A-Z ({jumlah})")
+            if jumlah == 0:
+                self.render_empty("Katalog masih kosong.\nTekan + Lagu untuk menambahkan.")
             return
 
         # Validasi level agar tetap konsisten jika genre/artist/album terhapus

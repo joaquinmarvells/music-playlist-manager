@@ -51,7 +51,8 @@ music-playlist-manager/
 ├── logic/
 │   ├── playlist_manager.py        # kelola, simpan, dan muat playlist
 │   ├── player.py                  # next/prev, shuffle, repeat
-│   └── catalog.py                 # katalog dan indeks judul
+│   ├── catalog.py                 # katalog dan indeks judul
+│   └── audio_helper.py            # cek format & konversi audio opsional ke MP3
 └── ui/
     ├── playlist_ui.py
     ├── player_ui.py

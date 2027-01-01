@@ -19,6 +19,7 @@ class MusicApp:
     """Merangkai Catalog, PlaylistManager, Player, dan antarmuka Kaset Retro."""
 
     def __init__(self, root):
+        os.chdir(BASE_DIR)
         self.root = root
         self.root.title("Music Playlist Manager")
         self.root.geometry(f"{theme.WINDOW_WIDTH}x{theme.WINDOW_HEIGHT}")

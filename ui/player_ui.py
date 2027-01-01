@@ -51,6 +51,7 @@ class PlayerUI:
 
         self.build_card(parent)
         self.build_controls(parent)
+        self.build_volume_bar(parent)
         self.refresh()
 
     def build_card(self, parent):
@@ -325,6 +326,115 @@ class PlayerUI:
         )
         rep_frame.grid(row=0, column=4, sticky="ew")
 
+    def build_volume_bar(self, parent):
+        vol_row = tk.Frame(parent, bg=theme.KREM)
+        vol_row.pack(fill="x", padx=theme.PAD, pady=(6, 0))
+
+        mute_frame, self.mute_btn = theme.make_button(
+            vol_row, "Vol", self.on_toggle_mute,
+            font=theme.FONT_STATUS, padx=6, pady=1, width=4,
+        )
+        mute_frame.pack(side="left", padx=(0, 6))
+
+        self.volume_pct_label = tk.Label(
+            vol_row,
+            text="70%",
+            bg=theme.KREM,
+            fg=theme.ARANG,
+            font=theme.FONT_TIME,
+            width=4,
+            anchor="e",
+        )
+        self.volume_pct_label.pack(side="right", padx=(6, 0))
+
+        self.volume_canvas_w = 240
+        self.volume_canvas_h = 16
+        self.volume_canvas = tk.Canvas(
+            vol_row,
+            height=self.volume_canvas_h,
+            bg=theme.KREM,
+            bd=0,
+            highlightthickness=0,
+            cursor="hand2",
+        )
+        self.volume_canvas.pack(side="left", fill="x", expand=True)
+
+        self.volume_track = self.volume_canvas.create_rectangle(
+            1, 3, self.volume_canvas_w - 1, self.volume_canvas_h - 3,
+            fill=theme.KERTAS,
+            outline=theme.ARANG,
+            width=2,
+        )
+        self.volume_fill = self.volume_canvas.create_rectangle(
+            2, 4, 2, self.volume_canvas_h - 4,
+            fill=theme.MUSTARD,
+            outline="",
+        )
+        self.volume_thumb = self.volume_canvas.create_rectangle(
+            0, 1, 8, self.volume_canvas_h - 1,
+            fill=theme.ARANG,
+            outline=theme.ARANG,
+            width=1,
+        )
+
+        self.volume_canvas.bind("<Configure>", self.on_volume_resize)
+        self.volume_canvas.bind("<Button-1>", self.on_volume_drag)
+        self.volume_canvas.bind("<B1-Motion>", self.on_volume_drag)
+
+    def on_volume_resize(self, event):
+        if event.width > 12:
+            self.volume_canvas_w = event.width
+            self.volume_canvas.coords(
+                self.volume_track,
+                1, 3, self.volume_canvas_w - 1, self.volume_canvas_h - 3,
+            )
+            self.update_volume_ui()
+
+    def on_volume_drag(self, event):
+        usable = max(1, self.volume_canvas_w - 4)
+        ratio = max(0.0, min(1.0, (event.x - 2) / usable))
+        self.player.set_volume(ratio)
+        self.update_volume_ui()
+
+    def on_toggle_mute(self):
+        self.player.toggle_mute()
+        self.update_volume_ui()
+
+    def update_volume_ui(self):
+        level = self.player.get_volume()
+        pct = int(round(level * 100))
+        self.volume_pct_label.configure(text=f"{pct}%")
+
+        if self.player.muted or pct == 0:
+            self.mute_btn.configure(text="Mute")
+            theme.set_button_colors(
+                self.mute_btn,
+                theme.MUSTARD, theme.ARANG,
+                theme.MUSTARD_HOVER, theme.ARANG,
+            )
+        else:
+            self.mute_btn.configure(text="Vol")
+            theme.set_button_colors(
+                self.mute_btn,
+                theme.KERTAS, theme.ARANG,
+                theme.KERTAS_HOVER, theme.ARANG,
+            )
+
+        inner_left = 2
+        inner_right = max(inner_left + 1, self.volume_canvas_w - 2)
+        fill_x = inner_left + (inner_right - inner_left) * level
+        self.volume_canvas.coords(
+            self.volume_fill,
+            inner_left, 4, fill_x, self.volume_canvas_h - 4,
+        )
+
+        thumb_half = 4
+        cx = max(inner_left + thumb_half, min(inner_right - thumb_half, fill_x))
+        self.volume_canvas.coords(
+            self.volume_thumb,
+            cx - thumb_half, 1, cx + thumb_half, self.volume_canvas_h - 1,
+        )
+
     def update_cassette_coords(self, progress):
         p = max(0.0, min(1.0, progress))
         r_left = SPOOL_MAX_R - (SPOOL_MAX_R - SPOOL_MIN_R) * p
@@ -545,6 +655,8 @@ class PlayerUI:
                 self.notice_label.configure(text="")
             elif not self.player.audio_ready:
                 self.notice_label.configure(text="Audio tidak tersedia (mode visual)")
+            elif self.player.audio_error == "unsupported":
+                self.notice_label.configure(text="Format audio tidak didukung (perlu MP3/WAV/OGG asli)")
             else:
                 self.notice_label.configure(text="File audio tidak ditemukan (mode visual)")
 
@@ -593,6 +705,7 @@ class PlayerUI:
             )
 
         self.sync_animation_state()
+        self.update_volume_ui()
 
     def cleanup(self):
         self.stop_animation()

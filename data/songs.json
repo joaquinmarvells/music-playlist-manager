@@ -77,8 +77,8 @@
     "artist": "Queen",
     "album": "A Night at the Opera",
     "genre": "Rock",
-    "durasi": 354,
-    "file_path": ""
+    "durasi": 359,
+    "file_path": "data/music/Bohemian Rhapsody.mp3"
   },
   {
     "id": 10,
@@ -104,7 +104,7 @@
     "artist": "Queen",
     "album": "News of the World",
     "genre": "Rock",
-    "durasi": 179,
+    "durasi": 180,
     "file_path": ""
   },
   {
@@ -144,21 +144,39 @@
     "file_path": ""
   },
   {
-    "id": 17,
-    "judul": "Home",
-    "artist": "Edward Sharpe & The Magnetic Zeros",
-    "album": "Up from Below",
-    "genre": "Indie",
-    "durasi": 303,
-    "file_path": ""
+    "id": 19,
+    "judul": "Invincible",
+    "artist": "DEAF KEV",
+    "album": "Invincible",
+    "genre": "Glitch Hop",
+    "durasi": 273,
+    "file_path": "data/music/Invincible.mp3"
   },
   {
-    "id": 18,
-    "judul": "40 Day Dream",
-    "artist": "Edward Sharpe & The Magnetic Zeros",
-    "album": "Up from Below",
-    "genre": "Indie",
-    "durasi": 234,
-    "file_path": ""
+    "id": 20,
+    "judul": "Back In Black",
+    "artist": "AC/DC",
+    "album": "Back In Black",
+    "genre": "Rock",
+    "durasi": 251,
+    "file_path": "data/music/Back in Black.mp3"
+  },
+  {
+    "id": 21,
+    "judul": "Happier",
+    "artist": "Ed Sheeran",
+    "album": "Divide",
+    "genre": "Pop",
+    "durasi": 207,
+    "file_path": "D:/Tugas/Kuliah/SEM 3/Struktur Data/music-playlist-manager/data/music/Ed Sheeran - Happier.mp3"
+  },
+  {
+    "id": 22,
+    "judul": "Happier",
+    "artist": "Olivia Rodrigo",
+    "album": "Sour",
+    "genre": "Pop",
+    "durasi": 175,
+    "file_path": "D:/Tugas/Kuliah/SEM 3/Struktur Data/music-playlist-manager/data/music/Olivia Rodrigo - happier.mp3"
   }
 ]

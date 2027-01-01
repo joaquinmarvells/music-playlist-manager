@@ -97,6 +97,16 @@ Mengelola katalog musik dengan **AVL Tree bertingkat** serta **AVL Tree indeks j
 - Sediakan pencarian cepat lagu berdasarkan **`id`** untuk dipakai `playlist_manager.py` saat memuat `playlists.json`.
 - Koordinasikan bersama Anggota 1 mekanisme pemberitahuan saat lagu dihapus dari katalog agar `playlist_manager.py` dan `player.py` ikut membersihkannya.
 
+### `audio_helper.py`
+
+Helper opsional untuk memeriksa header file audio dan mengonversi format non-MP3/WAV/OGG asli (seperti M4A/DASH `ftyp`) ke MP3 asli secara non-blocking saat menambah lagu di `catalog_ui.py`.
+
+**Ringkasan fungsi:**
+- `find_ffmpeg()`: mencari `ffmpeg` di sistem PATH atau fallback ke paket opsional `imageio-ffmpeg`.
+- `is_audio_supported(path)`: mengecek header MP3 (`ID3`/MPEG sync), WAV (`RIFF/WAVE`), dan OGG (`OggS`) tanpa mengganggu lagu yang sedang diputar di `pygame`.
+- `start_convert_to_mp3(src_path, music_dir)`: menjalankan konversi lewat `subprocess.Popen` ke file sementara lalu mengganti ke nama tujuan setelah sukses (mengembalikan `(None, None, None)` bila `ffmpeg`/`imageio-ffmpeg` belum tersedia).
+- `build_output_path(src_path, music_dir)`, `to_relative_path(path, base_dir)`, dan `cleanup_temp_file(path)`.
+
 ## Checklist Selesai
 
 - [ ] Seluruh fitur CRUD playlist dan simpan/muat `playlists.json` bekerja di `playlist_manager.py`.

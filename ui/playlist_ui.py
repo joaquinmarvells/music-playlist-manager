@@ -214,26 +214,14 @@ class PlaylistTab(tk.Frame):
             row = tk.Frame(self.rows_frame, bg=theme.KERTAS, height=38)
             row.pack(fill="x")
 
-            # Penanda lagu aktif: bar vertikal warna Bata di kiri seperti referensi
+            # Penanda lagu aktif
             indicator_bg = theme.BATA if is_active else theme.KERTAS
             tk.Frame(row, bg=indicator_bg, width=4).pack(side="left", fill="y")
 
             inner = tk.Frame(row, bg=theme.KERTAS, padx=8, pady=7)
             inner.pack(side="left", fill="both", expand=True)
 
-            title_label = tk.Label(
-                inner,
-                text=theme.ellipsis(f"{pos + 1}. {song.judul}", 22),
-                bg=theme.KERTAS,
-                fg=theme.ARANG,
-                font=theme.FONT_BODY_BOLD if is_active else theme.FONT_BODY,
-                anchor="w",
-                cursor="hand2",
-            )
-            title_label.pack(side="left", fill="x", expand=True)
-            title_label.bind("<Button-1>", lambda e, s=song: self.on_play_song(s))
-
-            # Tombol aksi cepat rapat & jelas di sisi kanan
+            # Pack tombol aksi & durasi di kanan dulu agar tidak terpotong judul/artist panjang
             actions = tk.Frame(inner, bg=theme.KERTAS)
             actions.pack(side="right")
 
@@ -285,6 +273,34 @@ class PlaylistTab(tk.Frame):
             )
             dur_label.pack(side="right", padx=(2, 6))
             dur_label.bind("<Button-1>", lambda e, s=song: self.on_play_song(s))
+
+            text_box = tk.Frame(inner, bg=theme.KERTAS, cursor="hand2")
+            text_box.pack(side="left", fill="x", expand=True)
+
+            title_label = tk.Label(
+                text_box,
+                text=f"{pos + 1}. {song.judul}",
+                bg=theme.KERTAS,
+                fg=theme.ARANG,
+                font=theme.FONT_BODY_BOLD if is_active else theme.FONT_BODY,
+                anchor="w",
+                cursor="hand2",
+            )
+            title_label.pack(side="left")
+
+            artist_label = tk.Label(
+                text_box,
+                text=f"- {song.artist}",
+                bg=theme.KERTAS,
+                fg=theme.TOSCA,
+                font=theme.FONT_SMALL,
+                anchor="w",
+                cursor="hand2",
+            )
+            artist_label.pack(side="left", fill="x", expand=True)
+
+            for w in (text_box, title_label, artist_label):
+                w.bind("<Button-1>", lambda e, s=song: self.on_play_song(s))
 
             tk.Frame(self.rows_frame, bg=theme.GARIS_TIPIS, height=1).pack(fill="x")
             indeks += 1
